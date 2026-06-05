@@ -182,6 +182,12 @@ const roomSchema = new mongoose.Schema({
         type:    [messageSchema],
         default: [],
     },
+
+    // The username of whoever created this room
+    createdBy: {
+        type:    String,
+        default: "",
+    },
 });
 
 // "Room" → Mongoose will use the collection named "rooms" in MongoDB (auto-pluralized)
@@ -472,11 +478,11 @@ io.on("connection", (socket) => {
     // ----------------------------------------------------------
     socket.on("get rooms", async () => {
         // Room.find() returns all room documents.
-        // { name: 1 } tells MongoDB to only return the "name" field (faster).
-        const roomDocs  = await Room.find({}, { name: 1 });
-        const roomNames = roomDocs.map(r => r.name);
+        // { name: 1, createdBy: 1 } tells MongoDB to only return those two fields.
+        const roomDocs = await Room.find({}, { name: 1, createdBy: 1 });
+        const rooms    = roomDocs.map(r => ({ name: r.name, createdBy: r.createdBy }));
 
-        socket.emit("room list", roomNames);
+        socket.emit("room list", rooms);
     });
 
 
@@ -498,16 +504,17 @@ io.on("connection", (socket) => {
         // Insert a new room document into the "rooms" collection
         await Room.create({
             name,
-            password: password || "",
-            messages: [],
+            password:  password || "",
+            messages:  [],
+            createdBy: socket.username,
         });
 
         console.log(`Room created: "${name}" by ${socket.username}`);
 
         // Broadcast the updated room list to ALL connected clients
-        const roomDocs  = await Room.find({}, { name: 1 });
-        const roomNames = roomDocs.map(r => r.name);
-        io.emit("room list", roomNames);
+        const roomDocs = await Room.find({}, { name: 1, createdBy: 1 });
+        const rooms    = roomDocs.map(r => ({ name: r.name, createdBy: r.createdBy }));
+        io.emit("room list", rooms);
 
         // Join the creator to their new room immediately
         socket.emit("room joined", { name, messages: [] });

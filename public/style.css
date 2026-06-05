@@ -11,16 +11,26 @@
    ============================================================ */
 
 :root {
-    --bg-darkest:   #0b141a;   /* darkest background — the chat message area */
-    --bg-sidebar:   #111b21;   /* left sidebar background */
-    --bg-panel:     #202c33;   /* headers, panels, received message bubbles */
-    --bg-input:     #2a3942;   /* text input fields and hover states */
-    --bg-sent:      #1a3a6b;   /* your outgoing message bubbles (dark blue) */
-    --color-green:  #00a884;   /* brand accent colour (teal/WhatsApp green) */
-    --color-text:   #e9edef;   /* main readable text */
-    --color-muted:  #8696a0;   /* secondary text: timestamps, placeholders */
-    --color-border: #2a3942;   /* divider lines between elements */
-    --sidebar-w:    360px;     /* width of the left sidebar */
+    --bg-darkest: #0b141a;
+    /* darkest background — the chat message area */
+    --bg-sidebar: #111b21;
+    /* left sidebar background */
+    --bg-panel: #202c33;
+    /* headers, panels, received message bubbles */
+    --bg-input: #2a3942;
+    /* text input fields and hover states */
+    --bg-sent: #1a3a6b;
+    /* your outgoing message bubbles (dark blue) */
+    --color-green: #00a884;
+    /* brand accent colour (teal/WhatsApp green) */
+    --color-text: #e9edef;
+    /* main readable text */
+    --color-muted: #8696a0;
+    /* secondary text: timestamps, placeholders */
+    --color-border: #2a3942;
+    /* divider lines between elements */
+    --sidebar-w: 360px;
+    /* width of the left sidebar */
 }
 
 
@@ -32,7 +42,8 @@
 * {
     margin: 0;
     padding: 0;
-    box-sizing: border-box;   /* padding doesn't add to an element's total size */
+    box-sizing: border-box;
+    /* padding doesn't add to an element's total size */
 }
 
 body {
@@ -40,7 +51,8 @@ body {
     background: var(--bg-darkest);
     color: var(--color-text);
     height: 100vh;
-    overflow: hidden;         /* nothing scrolls at the page level */
+    overflow: hidden;
+    /* nothing scrolls at the page level */
 }
 
 /* Utility class: hides an element completely */
@@ -56,12 +68,14 @@ body {
 
 .modal-overlay {
     position: fixed;
-    inset: 0;                        /* covers the entire screen */
+    inset: 0;
+    /* covers the entire screen */
     background: rgba(0, 0, 0, 0.75);
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 100;                    /* always on top of everything */
+    z-index: 100;
+    /* always on top of everything */
 }
 
 .modal-card {
@@ -133,7 +147,8 @@ body {
     display: flex;
     height: 100vh;
     overflow: hidden;
-    position: relative;   /* needed so mobile absolute-positioned panels anchor here */
+    position: relative;
+    /* needed so mobile absolute-positioned panels anchor here */
 }
 
 
@@ -161,12 +176,14 @@ body {
     padding: 10px 16px;
     background: var(--bg-panel);
     min-height: 60px;
-    flex-shrink: 0;       /* never shrink — always visible */
+    flex-shrink: 0;
+    /* never shrink — always visible */
 }
 
 /* The username label next to the avatar */
 #my-username {
-    flex: 1;              /* takes all remaining horizontal space */
+    flex: 1;
+    /* takes all remaining horizontal space */
     font-weight: 600;
     font-size: 16px;
 }
@@ -194,7 +211,8 @@ body {
 
 /* ---- Chat List (scrollable) ---- */
 #chatList {
-    flex: 1;             /* fills all remaining sidebar height */
+    flex: 1;
+    /* fills all remaining sidebar height */
     overflow-y: auto;
 }
 
@@ -234,7 +252,8 @@ body {
 /* Text info inside each chat item: room name + subtitle */
 .chat-item-info {
     flex: 1;
-    overflow: hidden;     /* prevent text from pushing the delete button away */
+    overflow: hidden;
+    /* prevent text from pushing the delete button away */
 }
 
 .chat-item-name {
@@ -242,7 +261,8 @@ body {
     font-weight: 500;
     white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;   /* "long room name..." */
+    text-overflow: ellipsis;
+    /* "long room name..." */
 }
 
 .chat-item-preview {
@@ -260,17 +280,20 @@ body {
     cursor: pointer;
     padding: 4px 6px;
     border-radius: 50%;
-    opacity: 0;                  /* invisible by default */
+    opacity: 0;
+    /* invisible by default */
     transition: opacity 0.2s, color 0.2s;
     flex-shrink: 0;
 }
 
 .chat-item:hover .delete-chat-btn {
-    opacity: 1;                  /* becomes visible on row hover */
+    opacity: 1;
+    /* becomes visible on row hover */
 }
 
 .delete-chat-btn:hover {
-    color: #ef4444;              /* turns red when you hover the button itself */
+    color: #ef4444;
+    /* turns red when you hover the button itself */
 }
 
 /* Empty state message when search has no results */
@@ -322,13 +345,28 @@ body {
     color: white;
     flex-shrink: 0;
     text-transform: uppercase;
-    user-select: none;     /* can't accidentally select the letters */
+    user-select: none;
+    /* can't accidentally select the letters */
 }
 
 /* Size variants */
-.avatar-sm { width: 40px; height: 40px; font-size: 16px; }
-.avatar-md { width: 42px; height: 42px; font-size: 17px; }
-.avatar-xs { width: 30px; height: 30px; font-size: 12px; }
+.avatar-sm {
+    width: 40px;
+    height: 40px;
+    font-size: 16px;
+}
+
+.avatar-md {
+    width: 42px;
+    height: 42px;
+    font-size: 17px;
+}
+
+.avatar-xs {
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
+}
 
 
 /* ============================================================
@@ -368,7 +406,8 @@ body {
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    min-width: 0;     /* prevents flex child from overflowing its parent */
+    min-width: 0;
+    /* prevents flex child from overflowing its parent */
 }
 
 /* ---- Welcome Screen ---- */
@@ -488,7 +527,8 @@ body {
 #messages {
     flex: 1;
     overflow-y: auto;
-    padding: 12px 8%;     /* wide side padding gives a WhatsApp-like centred feel */
+    padding: 12px 8%;
+    /* wide side padding gives a WhatsApp-like centred feel */
     display: flex;
     flex-direction: column;
     gap: 3px;
@@ -526,7 +566,8 @@ body {
 
 /* The actual coloured bubble */
 .message-bubble {
-    padding: 7px 12px 20px 12px;   /* extra bottom padding makes room for timestamp */
+    padding: 7px 12px 20px 12px;
+    /* extra bottom padding makes room for timestamp */
     border-radius: 8px;
     position: relative;
     word-wrap: break-word;
@@ -538,7 +579,8 @@ body {
 /* Sent bubble: dark green, with a slight flat corner on the top-right */
 .message.sent .message-bubble {
     background: var(--bg-sent);
-    border-top-right-radius: 2px;   /* the "tail" direction hint */
+    border-top-right-radius: 2px;
+    /* the "tail" direction hint */
 }
 
 /* Received bubble: dark panel colour, flat corner on top-left */
@@ -576,7 +618,8 @@ body {
 #messageInput {
     flex: 1;
     padding: 10px 18px;
-    border-radius: 24px;     /* pill shape like WhatsApp */
+    border-radius: 24px;
+    /* pill shape like WhatsApp */
     border: none;
     background: var(--bg-input);
     color: var(--color-text);
