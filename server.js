@@ -626,9 +626,9 @@ io.on("connection", (socket) => {
         console.log(`Room deleted: "${name}" by ${socket.username}`);
 
         // Send updated room list to everyone
-        const roomDocs  = await Room.find({}, { name: 1 });
-        const roomNames = roomDocs.map(r => r.name);
-        io.emit("room list", roomNames);
+        const roomDocs = await Room.find({}, { name: 1, createdBy: 1 });
+        const rooms    = roomDocs.map(r => ({ name: r.name, createdBy: r.createdBy }));
+        io.emit("room list", rooms);
 
         // Tell everyone who was in that room that it's gone
         io.to(name).emit("room deleted", name);
