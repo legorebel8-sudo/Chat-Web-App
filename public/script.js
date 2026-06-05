@@ -237,12 +237,13 @@ function setupSocketListeners() {
 // SIDEBAR — CHAT LIST
 // ============================================================
 
-function renderChatList(roomNames) {
+function renderChatList(rooms) {
     const filter = searchInput.value.toLowerCase().trim();
     chatListDiv.innerHTML = "";
 
-    const filtered = roomNames.filter((name) =>
-        name.toLowerCase().includes(filter)
+    // Each item in rooms is { name, createdBy }
+    const filtered = rooms.filter((room) =>
+        room.name.toLowerCase().includes(filter)
     );
 
     if (filtered.length === 0) {
@@ -250,12 +251,15 @@ function renderChatList(roomNames) {
         return;
     }
 
-    filtered.forEach((name) => {
-        chatListDiv.appendChild(createChatListItem(name));
+    filtered.forEach((room) => {
+        chatListDiv.appendChild(createChatListItem(room));
     });
 }
 
-function createChatListItem(roomName) {
+function createChatListItem(room) {
+    // Destructure the room object — createdBy may be empty for old rooms
+    const { name: roomName, createdBy } = room;
+
     const item = document.createElement("div");
     item.classList.add("chat-item");
 
@@ -274,9 +278,10 @@ function createChatListItem(roomName) {
     nameDiv.classList.add("chat-item-name");
     nameDiv.textContent = roomName;
 
+    // Show who created the room, or fall back to "Tap to open" for old rooms
     const previewDiv = document.createElement("div");
     previewDiv.classList.add("chat-item-preview");
-    previewDiv.textContent = "Tap to open";
+    previewDiv.textContent = createdBy ? `Created by: ${createdBy}` : "Tap to open";
 
     info.appendChild(nameDiv);
     info.appendChild(previewDiv);
