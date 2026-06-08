@@ -230,6 +230,83 @@ classDiagram
 
 ---
 
+### How Message History Works
+
+When a user joins a room, the server loads saved messages from MongoDB and sends them to the browser. When a new message is sent, it is saved to the database and the oldest message is dropped if there are more than 100.
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Browser
+    participant Server as Node.js Server
+    participant DB as MongoDB Atlas
+
+    Note over User,DB: Loading message history on join
+    User->>Browser: Click a room to join
+    Browser->>Server: socket.emit("join room", roomName)
+    Server->>DB: Room.findOne({ name: roomName })
+    DB-->>Server: Room document with messages[]
+    Server-->>Browser: socket.emit("room joined", { messages })
+    Browser-->>User: Up to 100 past messages rendered in chat
+
+    Note over User,DB: Saving a new message and capping at 100
+    User->>Browser: Type and send a message
+    Browser->>Server: socket.emit("chat message", { room, text })
+    Server->>Server: Build { user, text, time } object
+    Server->>DB: $push message with $slice -100
+    DB-->>Server: Room updated (oldest message dropped if over 100)
+    Server->>Browser: Broadcast socket.emit("chat message") to all in room
+    Browser-->>User: New message appears in the chat window
+```
+
+**Key ideas:**
+- Messages are stored **inside** the Room document — not in a separate collection — which keeps the code simple
+- The `$slice: -100` in MongoDB trims the array automatically, so the server never has to count or loop
+- History is loaded once on join, then new messages arrive in real time via WebSocket
+
+---
+
+### How Security Works
+
+Security is applied at three separate stages: registration, login, and every page request for a protected route.
+
+```mermaid
+flowchart TD
+    subgraph Reg["Registration"]
+        R1["User submits register form"] --> R2{"Correct security answer?"}
+        R2 -->|No| R3["403 Forbidden — registration blocked"]
+        R2 -->|Yes| R4{"Username already taken?"}
+        R4 -->|Yes| R5["409 Conflict — choose a different name"]
+        R4 -->|No| R6["bcrypt.hash(password, 10)"]
+        R6 --> R7["Save username + hash to MongoDB"]
+        R7 --> R8["201 Created — redirect to login"]
+    end
+
+    subgraph Log["Login"]
+        L1["User submits login form"] --> L2{"Username found in DB?"}
+        L2 -->|No| L3["Vague error — no hint which field is wrong"]
+        L2 -->|Yes| L4{"bcrypt.compare(password, hash)"}
+        L4 -->|No match| L3
+        L4 -->|Match| L5["req.session.username = username"]
+        L5 --> L6["Session cookie sent to browser"]
+        L6 --> L7["Redirect to chat app"]
+    end
+
+    subgraph Route["Protected Route Check"]
+        P1["Browser requests any protected page"] --> P2{"Session cookie present?"}
+        P2 -->|No| P3["Redirect to /login.html"]
+        P2 -->|Yes| P4["Serve the requested page"]
+    end
+```
+
+**Key security ideas:**
+- A **security question** acts as a registration gate — only people who know the answer can create an account
+- Passwords are **never stored as plain text** — bcrypt transforms them into an unreadable hash before saving
+- Error messages are intentionally **vague** ("Incorrect username or password") so an attacker cannot tell which field is wrong
+- A **session cookie** is the only thing sent to the browser after login — the password hash never leaves the server
+
+---
+
 ## File Structure
 
 ```
