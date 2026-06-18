@@ -374,19 +374,27 @@ app.post("/api/register", async (req, res) => {
 // POST /api/login
 // Checks credentials and starts a session.
 //
-// Expects JSON body: { username, password }
+// Expects JSON body: { username, password, securityAnswer }
 //
 // Steps:
-//   1. Find the user by username in MongoDB
-//   2. Compare the submitted password to the stored hash
-//   3. If correct → save username to the session
+//   1. Verify the security answer against the server-side secret
+//   2. Find the user by username in MongoDB
+//   3. Compare the submitted password to the stored hash
+//   4. If correct → save username to the session
 // ----------------------------------------------------------
 
 app.post("/api/login", async (req, res) => {
-    const { username, password } = req.body;
+    const { username, password, securityAnswer } = req.body;
 
-    if (!username || !password) {
-        return res.status(400).json({ error: "Username and password are required." });
+    if (!username || !password || !securityAnswer) {
+        return res.status(400).json({ error: "All fields are required." });
+    }
+
+    // Check the security answer before doing any database work.
+    // Compare case-insensitively and ignore surrounding whitespace.
+    const correctAnswer = (process.env.SECURITY_ANSWER || "").trim().toLowerCase();
+    if (securityAnswer.trim().toLowerCase() !== correctAnswer) {
+        return res.status(400).json({ error: "Incorrect answer to the security question." });
     }
 
     // Find the user in MongoDB (case-insensitive username match)

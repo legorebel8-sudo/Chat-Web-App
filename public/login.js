@@ -15,11 +15,13 @@
 // ============================================================
 // Grab references to the HTML elements we need to read/update.
 
-const loginForm = document.getElementById("loginForm");
-const usernameInput = document.getElementById("username");
-const passwordInput = document.getElementById("password");
-const loginBtn = document.getElementById("loginBtn");
-const errorMsg = document.getElementById("errorMsg");
+const loginForm            = document.getElementById("loginForm");
+const usernameInput        = document.getElementById("username");
+const passwordInput        = document.getElementById("password");
+const securityAnswerInput  = document.getElementById("securityAnswer");
+const securityQuestionText = document.getElementById("securityQuestionText");
+const loginBtn             = document.getElementById("loginBtn");
+const errorMsg             = document.getElementById("errorMsg");
 
 
 // ============================================================
@@ -39,6 +41,31 @@ function hideError() {
 
 
 // ============================================================
+// LOAD SECURITY QUESTION ON PAGE OPEN
+// ============================================================
+// When this page first loads, we ask the server for the question text.
+// We never ask for the answer — that stays secret on the server.
+
+async function loadSecurityQuestion() {
+    try {
+        // GET /api/security-question returns: { question: "..." }
+        const response = await fetch("/api/security-question");
+        const data = await response.json();
+
+        // Put the question text into the box on the page
+        securityQuestionText.textContent = data.question;
+
+    } catch (err) {
+        // If the server is unreachable, show a fallback message
+        securityQuestionText.textContent = "Could not load question — is the server running?";
+    }
+}
+
+// Run as soon as the page opens
+loadSecurityQuestion();
+
+
+// ============================================================
 // HANDLE LOGIN FORM SUBMIT
 // ============================================================
 
@@ -47,13 +74,19 @@ loginForm.addEventListener("submit", async (event) => {
     // Prevent the browser's default form submission (which would reload the page)
     event.preventDefault();
 
-    // Read what the user typed (and trim extra whitespace from the username)
-    const username = usernameInput.value.trim();
-    const password = passwordInput.value;
+    // Read what the user typed (and trim extra whitespace from username/answer)
+    const username       = usernameInput.value.trim();
+    const password       = passwordInput.value;
+    const securityAnswer = securityAnswerInput.value.trim();
 
     // Basic check — don't send an empty form
     if (!username || !password) {
         showError("Please fill in both fields.");
+        return;
+    }
+
+    if (!securityAnswer) {
+        showError("Please answer the security question.");
         return;
     }
 
@@ -70,7 +103,7 @@ loginForm.addEventListener("submit", async (event) => {
             // Tell the server we are sending JSON data
             headers: { "Content-Type": "application/json" },
             // Convert the username/password object into a JSON string
-            body: JSON.stringify({ username, password }),
+            body: JSON.stringify({ username, password, securityAnswer }),
         });
 
         if (response.ok) {
@@ -105,3 +138,4 @@ loginForm.addEventListener("submit", async (event) => {
 
 usernameInput.addEventListener("input", hideError);
 passwordInput.addEventListener("input", hideError);
+securityAnswerInput.addEventListener("input", hideError);
