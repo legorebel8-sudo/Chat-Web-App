@@ -230,6 +230,14 @@ function setupSocketListeners() {
             socket.emit("join room", { name: "Example Chat", password: "" });
         }
     });
+
+    // --- Account deleted (swear limit reached) ---
+    // The server sends this event when a user's account is automatically
+    // deleted for swearing 3 times. Show the reason and redirect to login.
+    socket.on("account deleted", (data) => {
+        alert(data.reason);
+        window.location.href = "/login.html";
+    });
 }
 
 

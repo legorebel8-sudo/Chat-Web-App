@@ -213,10 +213,50 @@ const userSchema = new mongoose.Schema({
         type:     String,
         required: true,
     },
+
+    // Tracks how many times this user has sent a message containing a swear word.
+    // Automatically deleted when this reaches 3.
+    swearCount: {
+        type:    Number,
+        default: 0,
+    },
 });
 
 // "User" → Mongoose will use the collection named "users" in MongoDB
 const User = mongoose.model("User", userSchema);
+
+
+// ============================================================
+// PROFANITY FILTER
+// ============================================================
+// Words in this list will be replaced with #### in chat messages.
+// Stored lowercase; the regex is case-insensitive so "Damn" and "DAMN" both match.
+
+const BAD_WORDS = [
+    "shit", "fuck", "bitch", "ass", "asshole", "bastard", "crap",
+    "damn", "piss", "dick", "cock", "pussy", "whore", "slut",
+    "fag", "faggot", "cunt", "nigger", "nigga", "retard",
+];
+
+// Build one regex from all words at startup (cheaper than rebuilding each message).
+// \b = word boundary so "bass" isn't caught by "ass", etc.
+const badWordRegex = new RegExp(
+    "\\b(" + BAD_WORDS.join("|") + ")\\b",
+    "gi",
+);
+
+// filterProfanity(text) — scans the text and replaces bad words with "####"
+// Returns { filtered: string, wasSwearing: boolean }
+function filterProfanity(text) {
+    let wasSwearing = false;
+
+    const filtered = text.replace(badWordRegex, () => {
+        wasSwearing = true;
+        return "####";
+    });
+
+    return { filtered, wasSwearing };
+}
 
 
 // ============================================================
@@ -569,10 +609,41 @@ io.on("connection", (socket) => {
     socket.on("chat message", async (data) => {
         const { room, text } = data;
 
-        // Build the message object (same shape as before)
+        // --- Profanity check ---
+        // filterProfanity returns the cleaned text and a flag if any bad words were found.
+        const { filtered, wasSwearing } = filterProfanity(text);
+
+        if (wasSwearing) {
+            // Increment this user's swear count and get the updated document back.
+            // $inc: { swearCount: 1 } adds 1 to the current value atomically.
+            const updatedUser = await User.findOneAndUpdate(
+                { username: socket.username },
+                { $inc: { swearCount: 1 } },
+                { new: true }, // return the updated document so we can read the new count
+            );
+
+            // If they've hit 3 swears, delete their account and kick them out.
+            if (updatedUser && updatedUser.swearCount >= 3) {
+                await User.deleteOne({ username: socket.username });
+
+                // Warn the client before disconnecting so they see a message
+                socket.emit("account deleted", {
+                    reason: "Your account has been automatically deleted because you swore 3 times.",
+                });
+
+                // Destroy the server-side session so they can't reconnect as this user
+                socket.request.session.destroy();
+                socket.disconnect(true);
+
+                console.log(`Account auto-deleted (swear limit reached): ${socket.username}`);
+                return; // stop here — don't broadcast the message
+            }
+        }
+
+        // Build the message object using the filtered (censored) text
         const message = {
             user: socket.username,
-            text: text,
+            text: filtered, // bad words replaced with ####
             time: new Date().toLocaleTimeString("en-CA", { hour: "2-digit", minute: "2-digit", timeZone: "America/Toronto" }),
         };
 
